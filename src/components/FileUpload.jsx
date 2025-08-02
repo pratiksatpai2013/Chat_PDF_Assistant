@@ -28,7 +28,7 @@ const FileUpload = ({ onUploadSuccess }) => {
     console.log('Uploading file:', file.name);
     setTimeout(() => {
       setIsUploading(false);
-      onUploadSuccess(file.name); // Pass the filename to the parent
+      onUploadSuccess(file); // Pass the file object to the parent
     }, 1500);
   };
 

@@ -8,7 +8,10 @@ const Message = ({ text, sender }) => {
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'} mb-4`}>
       <div
         className={`rounded-lg px-4 py-2 max-w-sm ${
-          isUser ? 'bg-blue-500 text-white' : 'bg-gray-200 text-gray-800'
+          // Using slate for a subtler dark mode message bubble
+          isUser
+            ? 'bg-blue-500 text-white'
+            : 'bg-gray-200 text-gray-800 dark:bg-slate-700 dark:text-gray-300'
         }`}
       >
         {text}
@@ -42,8 +45,8 @@ const ChatWindow = ({ onSendMessage, messages, isLoading }) => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white rounded-lg shadow-md">
-      {/* Message Display Area */}
+    // Using slate for the main chat window background
+    <div className="flex flex-col h-full bg-white dark:bg-slate-800 rounded-lg shadow-md">
       <div className="flex-1 p-4 overflow-y-auto">
         {messages.map((msg, index) => (
           <Message key={index} text={msg.text} sender={msg.sender} />
@@ -52,15 +55,16 @@ const ChatWindow = ({ onSendMessage, messages, isLoading }) => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Message Input Area */}
-      <div className="p-4 border-t border-gray-200 flex items-center">
+      <div className="p-4 border-t border-gray-200 dark:border-slate-700 flex items-center">
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyPress={handleKeyPress}
+          onKeyUp={handleKeyPress}
+          onKeyDown={handleKeyPress}
           placeholder="Ask a question about the PDF..."
-          className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500"
+          // Using a darker slate for the input field for contrast
+          className="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-200"
         />
         <button
           onClick={handleSend}
