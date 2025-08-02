@@ -3,7 +3,8 @@ import { FiSun, FiMoon } from 'react-icons/fi';
 import FileUpload from './components/FileUpload';
 import ChatWindow from './components/ChatWindow';
 import PdfViewer from './components/PdfViewer';
-import { uploadPdf, sendMessage } from './api/chatApi.js';
+//import { uploadPdf, sendMessage } from './api/chatApi.js';
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'; // NEW: Import resizing components
 
 const App = () => {
 
@@ -91,32 +92,65 @@ const App = () => {
     */
   };
 
-  return (
-    // Add dark mode class to the main div
-    <div className="bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col items-center p-4">
+return (
+    // Add dark mode class to the main div based on theme state
+    <div className={`bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col items-center p-4 font-inter`}>
       <div className="w-full max-w-7xl relative">
         {/* Theme Toggle Button */}
-        <button onClick={toggleTheme} className="absolute top-0 right-0 p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">
+        <button
+          onClick={toggleTheme}
+          className="absolute top-0 right-0 p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-300 dark:focus:ring-gray-600 transition-colors duration-200"
+          aria-label="Toggle theme"
+        >
           {theme === 'dark' ? <FiSun size={24} /> : <FiMoon size={24} />}
         </button>
-        <h1 className="text-3xl font-bold text-center mb-6 text-gray-800 dark:text-gray-200">Chat With PDF 📄</h1>
+
+        {/* Heading with App Logo */}
+        <div className="flex items-center justify-center mb-6 mt-4"> {/* Flex container for alignment */}
+          <img
+            // IMPORTANT: Replace this with the public URL of your hosted logo!
+            src="https://play-lh.googleusercontent.com/WRl_6Jv1ljYKf3xiy27h3xx-ST7Kntg3mon8J53OBpjdm35jG2Mw80GZ2Qrhlau-YqI7" 
+            alt="PDF App Logo"
+            className="w-16 h-16 sm:w-20 sm:h-20 mr-4 rounded-full shadow-lg object-contain"
+            onError={(e) => {
+              e.target.onerror = null; // Prevent infinite loop if fallback also fails
+              e.target.src = "https://placehold.co/80x80/CCCCCC/000000?text=Chat"; // Generic fallback
+            }}
+          />
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-800 dark:text-gray-100">
+            Chat With PDF <span className="text-blue-600 dark:text-blue-400">📄</span>
+          </h1>
+        </div>
       </div>
       <div className="w-full max-w-7xl h-[80vh] mx-auto">
         {!isPdfUploaded ? (
           <FileUpload onUploadSuccess={handleUploadSuccess} />
         ) : (
-          <div className="flex h-full space-x-4">
-            <div className="w-1/2 h-full">
-              <PdfViewer file={pdfFile} />
-            </div>
-            <div className="w-1/2 h-full">
-              <ChatWindow
-                messages={messages}
-                onSendMessage={handleSendMessage}
-                isLoading={isLoading}
-              />
-            </div>
-          </div>
+          // --- CHANGE START ---
+          // We replace the old flex div with the PanelGroup component
+          <PanelGroup direction="horizontal">
+            {/* First Panel for the PDF Viewer */}
+            <Panel defaultSize={50} minSize={20}>
+              <div className="w-full h-full pr-1"> {/* Added padding to the right for the handle */}
+                <PdfViewer file={pdfFile} />
+              </div>
+            </Panel>
+
+            {/* The draggable resize handle */}
+            <PanelResizeHandle className="w-2 bg-gray-200 dark:bg-gray-600 hover:bg-blue-500 active:bg-blue-600 rounded-full transition-colors duration-200" />
+
+            {/* Second Panel for the Chat Window */}
+            <Panel defaultSize={50} minSize={20}>
+              <div className="w-full h-full pl-1"> {/* Added padding to the left for the handle */}
+                <ChatWindow
+                  messages={messages}
+                  onSendMessage={handleSendMessage}
+                  isLoading={isLoading}
+                />
+              </div>
+            </Panel>
+          </PanelGroup>
+          // --- CHANGE END ---
         )}
       </div>
     </div>
