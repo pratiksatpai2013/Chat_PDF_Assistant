@@ -1,80 +1,122 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; 
+import { FiSun, FiMoon } from 'react-icons/fi'; 
 import FileUpload from './components/FileUpload';
 import ChatWindow from './components/ChatWindow';
-import { uploadPdf, sendMessage } from './src/api/chatApi.js'; // We'll use these later
+import PdfViewer from './components/PdfViewer';
+import { uploadPdf, sendMessage } from './api/chatApi.js';
 
 const App = () => {
+
+    // --- Dark Mode State ---
+  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'light');
+
+  useEffect(() => {
+    const root = window.document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
+  };
+  // --- End Dark Mode State ---
+
   const [isPdfUploaded, setIsPdfUploaded] = useState(false);
+  const [pdfFile, setPdfFile] = useState(null); // BUG FIX: Added missing state for the file
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  // A unique ID for this chat session, generated on upload
   const [sessionId, setSessionId] = useState(null);
 
-  const handleUploadSuccess = async (fileName) => {
-    // In a real app, you would call your API here
-    // For now, we just switch the view and set a fake session ID
-    setMessages([
-      { text: `PDF "${fileName}" uploaded. You can now ask questions.`, sender: 'bot' },
-    ]);
-    setSessionId(`session_${Date.now()}`); // Create a simple session ID
+  // Handle successful file upload
+  // This function will be called when the file upload is successful
+  // It will set the PDF file and update the chat session
+  const handleUploadSuccess = (file) => {
+    setPdfFile(file); // Save the file object to state
     setIsPdfUploaded(true);
+    setSessionId(`session_${Date.now()}`);
+    setMessages([
+      { text: `PDF "${file.name}" uploaded. You can now ask questions.`, sender: 'bot' },
+    ]);
 
     /*
-    // REAL API CALL EXAMPLE:
-    try {
-      const response = await uploadPdf(fileObject); // You'd need to get the file object
-      setSessionId(response.data.session_id); // Assuming backend returns a session_id
-      setIsPdfUploaded(true);
-      setMessages([{ text: `PDF uploaded. Ask away!`, sender: 'bot' }]);
-    } catch (error) {
-      console.error("Upload failed:", error);
-      // Handle error display
-    }
+    // REAL API CALL EXAMPLE FOR UPLOAD:
+    const uploadAndStartSession = async (fileToUpload) => {
+      try {
+        const response = await uploadPdf(fileToUpload);
+        setSessionId(response.data.session_id); // Assuming backend returns a session_id
+        setPdfFile(fileToUpload);
+        setIsPdfUploaded(true);
+        setMessages([{ text: `PDF "${fileToUpload.name}" is ready. Ask away!`, sender: 'bot' }]);
+      } catch (error) {
+        console.error("Upload failed:", error);
+        // Maybe reset the UI or show an error message
+        setIsPdfUploaded(false);
+      }
+    };
+    uploadAndStartSession(file);
     */
   };
 
-  const handleSendMessage = async (message) => {
-    // Add user's message to the chat immediately
+  const handleSendMessage = (message) => {
     const newMessages = [...messages, { text: message, sender: 'user' }];
     setMessages(newMessages);
     setIsLoading(true);
 
-    // Simulate API call to the backend
-    console.log(`Sending message: "${message}" for session: ${sessionId}`);
+    // Mocked response for frontend testing
     setTimeout(() => {
         const botResponse = `This is a mocked response to your question: "${message}"`;
         setMessages([...newMessages, { text: botResponse, sender: 'bot' }]);
         setIsLoading(false);
     }, 2000);
 
-
     /*
-    // REAL API CALL EXAMPLE:
-    try {
-      const response = await sendMessage(message, sessionId);
-      const botMessage = response.data.answer; // Assuming this is the response structure
-      setMessages([...newMessages, { text: botMessage, sender: 'bot' }]);
-    } catch (error) {
-      console.error("Error sending message:", error);
-      setMessages([...newMessages, { text: "Sorry, I couldn't get a response.", sender: 'bot' }]);
-    } finally {
-      setIsLoading(false);
-    }
+    // REAL API CALL EXAMPLE FOR CHAT:
+    const getBotResponse = async (userMessage) => {
+      try {
+        const response = await sendMessage(userMessage, sessionId);
+        const botMessage = response.data.answer; // Assuming this is the response structure
+        setMessages([...newMessages, { text: botMessage, sender: 'bot' }]);
+      } catch (error) {
+        console.error("Error sending message:", error);
+        setMessages([...newMessages, { text: "Sorry, I couldn't get a response.", sender: 'bot' }]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    getBotResponse(message);
     */
   };
 
   return (
-    <div className="bg-gray-100 min-h-screen flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-3xl h-[80vh] mx-auto">
-        <h1 className="text-3xl font-bold text-center mb-6 text-gray-800">Chat With PDF 📄</h1>
+    // Add dark mode class to the main div
+    <div className="bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col items-center p-4">
+      <div className="w-full max-w-7xl relative">
+        {/* Theme Toggle Button */}
+        <button onClick={toggleTheme} className="absolute top-0 right-0 p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700">
+          {theme === 'dark' ? <FiSun size={24} /> : <FiMoon size={24} />}
+        </button>
+        <h1 className="text-3xl font-bold text-center mb-6 text-gray-800 dark:text-gray-200">Chat With PDF 📄</h1>
+      </div>
+      <div className="w-full max-w-7xl h-[80vh] mx-auto">
         {!isPdfUploaded ? (
           <FileUpload onUploadSuccess={handleUploadSuccess} />
         ) : (
-          <ChatWindow
-            messages={messages}
-            onSendMessage={handleSendMessage}
-            isLoading={isLoading}
-          />
+          <div className="flex h-full space-x-4">
+            <div className="w-1/2 h-full">
+              <PdfViewer file={pdfFile} />
+            </div>
+            <div className="w-1/2 h-full">
+              <ChatWindow
+                messages={messages}
+                onSendMessage={handleSendMessage}
+                isLoading={isLoading}
+              />
+            </div>
+          </div>
         )}
       </div>
     </div>
