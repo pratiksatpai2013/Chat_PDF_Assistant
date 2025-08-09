@@ -1,0 +1,18 @@
+# Web Framework
+fastapi
+uvicorn[standard]
+
+# LangChain - Core, Gemini integration, and Qdrant
+langchain
+langchain-google-genai
+langchain_community
+qdrant-client
+
+# PDF Parsing
+PyMuPDF
+
+# Embeddings Model
+sentence-transformers
+
+# Environment Variable Management
+python-dotenv
