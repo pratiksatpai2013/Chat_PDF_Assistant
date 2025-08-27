@@ -21,9 +21,12 @@ const Message = ({ text, sender }) => {
 };
 
 
-const ChatWindow = ({ onSendMessage, messages, isLoading }) => {
+const ChatWindow = ({ onSendMessage, messages, isLoading, docStatus }) => {
+  console.log("3. ChatWindow received docStatus prop:", docStatus);
   const [input, setInput] = useState('');
   const messagesEndRef = useRef(null);
+
+  const isChatDisabled = docStatus !== 'ready';
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -44,6 +47,7 @@ const ChatWindow = ({ onSendMessage, messages, isLoading }) => {
     }
   };
 
+
   return (
     // Using slate for the main chat window background
     <div className="flex flex-col h-full bg-white dark:bg-slate-800 rounded-lg shadow-md">
@@ -62,9 +66,9 @@ const ChatWindow = ({ onSendMessage, messages, isLoading }) => {
           onChange={(e) => setInput(e.target.value)}
           onKeyUp={handleKeyPress}
           onKeyDown={handleKeyPress}
-          placeholder="Ask a question about the PDF..."
-          // Using a darker slate for the input field for contrast
-          className="flex-1 px-4 py-2 border border-gray-300 dark:border-slate-600 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-gray-900 dark:text-gray-200"
+          placeholder={isChatDisabled ? "Please wait for the document to be processed..." : "Ask a question about the PDF..."}
+          disabled={isChatDisabled || isLoading}
+          className="flex-1 px-4 py-2 border ... disabled:opacity-50"
         />
         <button
           onClick={handleSend}

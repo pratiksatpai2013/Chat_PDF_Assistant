@@ -19,7 +19,7 @@ export const uploadPdf = (file) => {
   const formData = new FormData();
   formData.append('file', file);
 
-  return apiClient.post('/upload', formData, {
+  return apiClient.post('http://127.0.0.1:8000/api/upload-pdf/', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
     },
@@ -27,15 +27,19 @@ export const uploadPdf = (file) => {
 };
 
 /**
- * Sends a message to the chat API.
- * @param {string} message The user's message.
- * // We might need a session_id later to maintain conversation context
- * @param {string} sessionId A unique identifier for the chat session.
- * @returns {Promise<any>} The response from the server.
+ * Checks the processing status of a document.
+ * @param {string} documentId The unique ID of the document.
+ * @returns {Promise<any>} The response containing the status (e.g., "processing", "ready", "failed").
  */
-export const sendMessage = (message, sessionId) => {
-  return apiClient.post('/chat', {
-    message: message,
-    session_id: sessionId, // Good practice for stateless backends
-  });
+export const getDocumentStatus = (documentId) => {
+  return apiClient.get(`/api/status/${documentId}`);
+};
+
+/**
+ * Sends a user's message to the backend.
+ * @param {string} message The user's message.
+ * @returns {Promise<any>} The response from the server, containing the answer.
+ */
+export const sendMessage = (message) => {
+  return apiClient.post('/api/chat', { question: message });
 };

@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'; 
-import { FiSun, FiMoon } from 'react-icons/fi'; 
+import { useState, useEffect, useRef } from 'react'; 
+import { FiSun, FiMoon, FiPlusCircle } from 'react-icons/fi';
+import { uploadPdf, sendMessage, getDocumentStatus } from './api/chatApi.js';
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels';
 import FileUpload from './components/FileUpload';
 import ChatWindow from './components/ChatWindow';
 import PdfViewer from './components/PdfViewer';
-//import { uploadPdf, sendMessage } from './api/chatApi.js';
-import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'; // NEW: Import resizing components
+
 
 const App = () => {
 
@@ -27,11 +28,71 @@ const App = () => {
   // --- End Dark Mode State ---
 
   const [isPdfUploaded, setIsPdfUploaded] = useState(false);
-  const [pdfFile, setPdfFile] = useState(null); // BUG FIX: Added missing state for the file
+  const [pdfFile, setPdfFile] = useState(null);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [sessionId, setSessionId] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [documentId, setDocumentId] = useState(null);
+  const [docStatus, setDocStatus] = useState('none'); // 'none', 'uploading', 'processing', 'complete', 'failed'
+  //const [sessionId, setSessionId] = useState(null);
 
+  const intervalRef = useRef(null);
+
+  // Its only job is to update the docStatus state.
+    useEffect(() => {
+    const stopPolling = () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+
+    if (docStatus === 'processing' && documentId) {
+      intervalRef.current = setInterval(async () => {
+        try {
+          const response = await getDocumentStatus(documentId);
+          const status = response.data.status;
+
+          if (status === 'complete') {
+            stopPolling();
+            setDocStatus('ready'); 
+          } else if (status === 'failed') {
+            stopPolling();
+            setDocStatus('failed');
+          }
+        } catch (error) {
+          console.error("Error polling for status:", error);
+          stopPolling();
+          setDocStatus('failed');
+        }
+      }, 3000);
+    }
+
+    return stopPolling;
+  }, [docStatus, documentId]);
+
+  // New useEffect for polling the document status
+  // This effect's only job is to watch for the status to become "ready".
+  useEffect(() => {
+    if (docStatus === 'ready') {
+      // This will only run ONCE when the status changes to "ready"
+      setMessages(prev => [...prev, { text: "Your document is ready. Ask me anything!", sender: 'bot' }]);
+    } else if (docStatus === 'failed') {
+      setMessages(prev => [...prev, { text: "Sorry, an error occurred. Please try again.", sender: 'bot' }]);
+    }
+  }, [docStatus]);
+
+    // 1. function to reset the application state
+  const handleResetApp = () => {
+    setIsPdfUploaded(false);
+    setPdfFile(null);
+    setMessages([]);
+    setDocStatus('none');
+    setDocumentId(null);
+    //setSessionId(null);
+  };
+
+/*
   // Handle successful file upload
   // This function will be called when the file upload is successful
   // It will set the PDF file and update the chat session
@@ -43,7 +104,7 @@ const App = () => {
       { text: `PDF "${file.name}" uploaded. You can now ask questions.`, sender: 'bot' },
     ]);
 
-    /*
+    
     // REAL API CALL EXAMPLE FOR UPLOAD:
     const uploadAndStartSession = async (fileToUpload) => {
       try {
@@ -56,12 +117,38 @@ const App = () => {
         console.error("Upload failed:", error);
         // Maybe reset the UI or show an error message
         setIsPdfUploaded(false);
+    
       }
     };
     uploadAndStartSession(file);
-    */
+    
+  };
+*/
+
+  // Handle successful file upload
+  // This function will be called when the file upload is successful
+  const handleUploadSuccess = async (file) => {
+    // Update upload logic for asynchronous flow
+    setIsPdfUploaded(true); // Switch UI immediately
+    setPdfFile(file);
+    setDocStatus('uploading'); // Set initial status
+    setMessages([{ text: `Uploading "${file.name}"...`, sender: 'bot' }]);
+
+    try {
+      const response = await uploadPdf(file);
+      // Backend should immediately return a document_id
+      const newDocId = response.data.task_id;
+      setDocumentId(newDocId);
+      setDocStatus('processing'); // Move to processing state
+      setMessages([{ text: "Upload complete! Now analyzing your document, please wait...", sender: 'bot' }]);
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      setDocStatus('failed');
+      setMessages([{ text: "Upload failed. Please try again.", sender: 'bot' }]);
+    }
   };
 
+  /*
   const handleSendMessage = (message) => {
     const newMessages = [...messages, { text: message, sender: 'user' }];
     setMessages(newMessages);
@@ -74,7 +161,7 @@ const App = () => {
         setIsLoading(false);
     }, 2000);
 
-    /*
+    
     // REAL API CALL EXAMPLE FOR CHAT:
     const getBotResponse = async (userMessage) => {
       try {
@@ -89,13 +176,48 @@ const App = () => {
       }
     };
     getBotResponse(message);
-    */
+    
   };
+*/
+
+  const handleSendMessage = async (message) => {
+    const newMessages = [...messages, { text: message, sender: 'user' }];
+    setMessages(newMessages);
+    setIsLoading(true);
+
+    try {
+      // Call the simplified sendMessage function without sessionId
+      const response = await sendMessage(message);
+      
+      const botMessage = response.data.answer;
+      setMessages([...newMessages, { text: botMessage, sender: 'bot' }]);
+
+    } catch (error) {
+      console.error("Error sending message:", error);
+      const errorMessage = "Sorry, something went wrong. Please try again.";
+      setMessages([...newMessages, { text: errorMessage, sender: 'bot' }]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+console.log("2. App component is rendering. Current docStatus:", docStatus);
 
 return (
     // Add dark mode class to the main div based on theme state
     <div className={`bg-gray-100 dark:bg-gray-900 min-h-screen flex flex-col items-center p-4 font-inter`}>
       <div className="w-full max-w-7xl relative">
+        {/* 2. New button that only shows when a PDF is uploaded */}
+        {isPdfUploaded && (
+          <button
+            onClick={handleResetApp}
+            className="absolute top-0 left-0 p-2 rounded-full text-gray-500 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700 flex items-center space-x-2"
+            aria-label="Start new chat"
+          >
+            <FiPlusCircle size={24} />
+            <span className="hidden sm:inline">New Chat</span>
+          </button>
+        )}
         {/* Theme Toggle Button */}
         <button
           onClick={toggleTheme}
@@ -146,11 +268,11 @@ return (
                   messages={messages}
                   onSendMessage={handleSendMessage}
                   isLoading={isLoading}
+                  docStatus={docStatus}
                 />
               </div>
             </Panel>
           </PanelGroup>
-          // --- CHANGE END ---
         )}
       </div>
     </div>
