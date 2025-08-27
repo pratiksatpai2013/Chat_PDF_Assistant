@@ -4,6 +4,7 @@ uvicorn[standard]
 
 # LangChain - Core, Gemini integration, and Qdrant
 langchain
+langgraph
 langchain-google-genai
 langchain_community
 qdrant-client

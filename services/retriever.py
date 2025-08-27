@@ -1,8 +1,9 @@
 import os
 from dotenv import load_dotenv
-from qdrant_client import QdrantClient, models
+from qdrant_client import QdrantClient
+from qdrant_client.http.models import Distance, VectorParams
 from langchain_google_genai  import GoogleGenerativeAIEmbeddings
-from langchain_community.vectorstores import Qdrant
+from langchain_qdrant import QdrantVectorStore as Qdrant
 from typing import List
 from langchain_core.documents import Document
 
@@ -35,13 +36,13 @@ def setup_and_get_retriever():
     qdrant_store = Qdrant(
         client=get_qdrant_client(), 
         collection_name=QDRANT_COLLECTION_NAME, 
-        embeddings=embeddings
+        embedding=embeddings
     )
     
     # The retriever is the component that fetches relevant documents
     return qdrant_store.as_retriever()
 
-def store_documents(chunks: List[Document]):
+async def store_documents(chunks: List[Document]):
     """
     Stores document chunks in the Qdrant vector store.
     
@@ -59,7 +60,7 @@ def store_documents(chunks: List[Document]):
     try:
         client.recreate_collection(
             collection_name=QDRANT_COLLECTION_NAME,
-            vectors_config=models.VectorParams(size=768, distance=models.Distance.COSINE),
+            vectors_config=VectorParams(size=768, distance=Distance.COSINE),
         )
     except Exception as e:
         # This can happen if the collection already exists with different config

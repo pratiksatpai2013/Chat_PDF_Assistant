@@ -1,53 +1,61 @@
 import os
 from dotenv import load_dotenv
-from langchain_core.prompts import ChatPromptTemplate
+# NEW: Import the simpler PromptTemplate
+from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
 from langchain_google_genai import ChatGoogleGenerativeAI
 from .retriever import setup_and_get_retriever
+from langchain_core.runnables import RunnableLambda
 
 load_dotenv()
 
+def format_docs(docs):
+    """
+    Formats the retrieved documents into a single string, including page numbers.
+    """
+    return "\n\n".join(
+        f"--- Document from Page {doc.metadata.get('page', 'N/A')} ---\n{doc.page_content}"
+        for doc in docs
+    )
+
 def create_rag_chain():
-    """
-    Creates the complete RAG chain for answering questions.
-    
-    Why: This is the core of our application's logic. LangChain Expression
-    Language (LCEL) allows us to declaratively 'pipe' components together.
-    The flow is:
-    1. The user's question is passed to the retriever.
-    2. The retriever fetches relevant documents (context).
-    3. The context and question are formatted by the prompt.
-    4. The formatted prompt is sent to the LLM (Gemini).
-    5. The LLM's response is parsed into a clean string.
-    """
     retriever = setup_and_get_retriever()
     
-    # The prompt template is crucial for instructing the LLM
+    # --- SIMPLIFIED PROMPT TEMPLATE ---
     template = """
-    You are a helpful assistant that answers questions based on the provided context.
-    Answer the user's question based only on the following context.
-    If the context does not contain the answer, state that you don't know.
-    
-    Context:
+    SYSTEM INSTRUCTIONS:
+    You are an expert assistant. Use the following context to answer the user's question.
+    Provide a concise answer and cite the source page number in the format `(page: X)`.
+    Be a little elaborate in answering the question and making the user really understand.
+    If the information to answer the question is not available in the context,
+    state that you cannot answer.
+
+    CONTEXT:
     {context}
-    
-    Question:
+
+    QUESTION:
     {question}
+
+    ANSWER:
     """
     
-    prompt = ChatPromptTemplate.from_template(template)
-    
-    # Initialize the Gemini LLM
-    llm = ChatGoogleGenerativeAI(
-    model="gemini-1.5-flash", 
-    google_api_key=os.getenv("GOOGLE_API_KEY"),
-    temperature=0.3
-)
+    prompt = PromptTemplate(
+        template=template,
+        input_variables=["context", "question"]
+    )
 
-    # Create the chain using LCEL
+    llm = ChatGoogleGenerativeAI(
+        model="gemini-2.5-flash",
+        google_api_key=os.getenv("GOOGLE_API_KEY"),
+        temperature=0.5
+    )
+    
     rag_chain = (
-        {"context": retriever, "question": RunnablePassthrough()}
+        {
+            "context": retriever | RunnableLambda(format_docs),
+            "question": RunnablePassthrough()
+        }
         | prompt
         | llm
         | StrOutputParser()
