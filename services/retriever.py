@@ -10,8 +10,6 @@ from langchain_core.documents import Document
 # Load environment variables
 load_dotenv()
 
-# We'll use a constant for the collection name
-QDRANT_COLLECTION_NAME = "my_pdf_collection"
 
 def get_qdrant_client():
     """Initializes and returns a Qdrant client configured for Qdrant Cloud."""
@@ -19,6 +17,31 @@ def get_qdrant_client():
         url=os.getenv("QDRANT_URL"), 
         api_key=os.getenv("QDRANT_API_KEY"),
     )
+
+# We'll use a constant for the collection name
+QDRANT_COLLECTION_NAME = "my_pdf_collection"
+def initialize_qdrant_collection():
+    """
+    Initializes the Qdrant collection if it doesn't already exist.
+    This ensures that the collection is ready before documents are stored or retrieved.
+    """
+    client = get_qdrant_client()
+    
+    # Check if the collection exists
+    collections = client.get_collections().collections
+    collection_names = [c.name for c in collections]
+
+    if QDRANT_COLLECTION_NAME not in collection_names:
+        print(f"Collection '{QDRANT_COLLECTION_NAME}' not found. Creating new collection...")
+        client.recreate_collection(
+            collection_name=QDRANT_COLLECTION_NAME,
+            vectors_config=VectorParams(size=3072, distance=Distance.COSINE),
+        )
+        print(f"Collection '{QDRANT_COLLECTION_NAME}' created.")
+    else:
+        print(f"Collection '{QDRANT_COLLECTION_NAME}' already exists.")
+
+initialize_qdrant_collection()
 
 def setup_and_get_retriever():
     """
@@ -29,7 +52,7 @@ def setup_and_get_retriever():
     ready to be used in our RAG chain.
     """
     embeddings = GoogleGenerativeAIEmbeddings(
-        model="models/embedding-001",
+        model="gemini-embedding-001",
         google_api_key=os.getenv("GOOGLE_API_KEY") 
     )
     

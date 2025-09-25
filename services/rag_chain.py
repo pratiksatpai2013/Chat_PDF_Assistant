@@ -1,6 +1,5 @@
 import os
 from dotenv import load_dotenv
-# NEW: Import the simpler PromptTemplate
 from langchain_core.prompts import PromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from langchain_core.output_parsers import StrOutputParser
@@ -46,7 +45,7 @@ def create_rag_chain():
     )
 
     llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
+        model="gemini-1.5-flash",
         google_api_key=os.getenv("GOOGLE_API_KEY"),
         temperature=0.5
     )
